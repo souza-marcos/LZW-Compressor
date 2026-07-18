@@ -1,6 +1,6 @@
-from radixTree import radixTree
+from radixTree import RadixTree
 
-radix = radixTree()
+radix = RadixTree()
 
 inputs = [b'banana', b'bananas', b'bananinha', b'bananada', b'bana', b'banan', b'bica']
 

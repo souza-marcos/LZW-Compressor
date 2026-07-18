@@ -5,34 +5,34 @@ from lzw import LZWCompressor, LZWMode
 
 # Main Code for handle scripting, cli args, etc
 
-def compress(input, output, variant, limSizeCode, stats):
+def compress(input_path, output_path, variant, limSizeCode, stats):
     startTime = time.perf_counter()
     
     mode = LZWMode.VARIABLE if variant == "variable" else LZWMode.FIXED
     limSizeCode = limSizeCode if limSizeCode else 12
 
     lzw = LZWCompressor(mode, limSizeCode)
-    lzw.compress(input, output)
+    lzw.compress(input_path, output_path)
     
     
     totalTime = time.perf_counter() - startTime
     
     if stats:
-        originalSize = os.path.getsize(input)
-        compressedSize = os.path.getsize(output)
+        originalSize = os.path.getsize(input_path)
+        compressedSize = os.path.getsize(output_path)
         compressionRatio = compressedSize/originalSize
         with open("stats.txt", "a") as f:
             f.write(f"1 {lzw.memoryDict/1000} {lzw.wordsAdded} {totalTime} {0 if mode == LZWMode.FIXED else 1} {limSizeCode} {originalSize} {compressedSize} {compressionRatio}\n")
             
 
-def decompress(input, output, variant, limSizeCode, stats):
+def decompress(input_path, output_path, variant, limSizeCode, stats):
     startTime = time.perf_counter()
     
     mode = LZWMode.VARIABLE if variant == "variable" else LZWMode.FIXED
     limSizeCode = limSizeCode if limSizeCode else 12
 
     lzw = LZWCompressor(mode, limSizeCode)
-    lzw.decompress(input, output)
+    lzw.decompress(input_path, output_path)
     
     totalTime = (time.perf_counter() - startTime)
     

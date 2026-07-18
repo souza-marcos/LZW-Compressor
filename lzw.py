@@ -1,4 +1,4 @@
-from radixTree import radixTree 
+from radixTree import RadixTree
 from enum import Enum
 import sys
 import os
@@ -17,7 +17,7 @@ class LZWCompressor:
         self.memoryDict = 0
         self.curByte = 0
 
-        self.dictionary = radixTree()
+        self.dictionary = RadixTree()
         self.mode = mode
         self.limSizeCode = limSizeCode
 
@@ -33,7 +33,7 @@ class LZWCompressor:
     def reinitDict(self):
         self.memoryDict += sys.getsizeof(self.dictionary)   # Stats
         self.wordsAdded += self.dictionary.manyWords        # Stats
-        self.dictionary = radixTree()
+        self.dictionary = RadixTree()
         for i in range(256):    
             self.dictionary.insert(i.to_bytes(1, byteorder='big'), i)
 
@@ -66,9 +66,10 @@ class LZWCompressor:
                 self.curByte += 1
                 if self.curByte * 10 / self.fileInSize > self.curPercent:
                     self.curPercent += 1
-                    print(f"Compressing... {self.curPercent * 10}%")
+                    print(f"Compressing... {self.curPercent * 10}%", file=sys.stderr)
 
                 combined = prefix + nextchr
+                
                 if not self.dictionary.search(combined):
                     self.dictionary.insert(combined, self.dictionary.manyWords)
 
@@ -118,7 +119,7 @@ class LZWCompressor:
                 buffer = (buffer << self.sizeCode) | idx
                 bufferSize += self.sizeCode
 
-            if(bufferSize > 0):
+            if bufferSize > 0:
                 while bufferSize >= self.sizeBufferOut:
                     toWrite = (buffer >> (bufferSize - self.sizeBufferOut)) & ((1 << self.sizeBufferOut) - 1)
                     fout.write(toWrite.to_bytes(self.sizeBufferOut//8, byteorder='big'))
@@ -164,7 +165,7 @@ class LZWCompressor:
                     self.curByte += 2
                     if self.curByte * 10 / self.fileInSize > self.curPercent:
                         self.curPercent += 1
-                        print(f"Decompressing... {self.curPercent * 10}%")
+                        print(f"Decompressing... {self.curPercent * 10}%", file=sys.stderr)
 
                     buffer = (buffer << 16) | int.from_bytes(chunk, byteorder='big')
                     bufferSize += 16

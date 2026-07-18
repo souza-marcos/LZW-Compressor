@@ -1,3 +1,4 @@
+import os
 import matplotlib.pyplot as plt
 import pandas as pd
 
@@ -41,14 +42,22 @@ def parseStatsFile(filename):
 def plot_results(dataframe):
     
     output_dir = "plots"
-    import os
     os.makedirs(output_dir, exist_ok=True)
 
-    # A plot to view the compression ratio for each file size category => Small, Medium, Large
-    fig, ax = plt.subplots()
-    
-    ax.hist(dataframe.loc[dataframe["type"] == "Compression", "compressionRatio"], bins=50, alpha=0.5, label="Compression")
+    # Compression ratio distribution broken down by file size category
+    fig, ax = plt.subplots(figsize=(10, 6))
 
+    compression_df = dataframe[dataframe["type"] == "Compression"]
+    for category, group in compression_df.groupby("sizeCategory", observed=True):
+        ax.hist(group["compressionRatio"].dropna(), bins=20, alpha=0.6, label=str(category))
+
+    ax.set_title("Compression Ratio Distribution by File Size Category")
+    ax.set_xlabel("Compression Ratio (compressed size / original size)")
+    ax.set_ylabel("Number of Files")
+    ax.legend(title="File Size Category")
+    ax.grid(True, alpha=0.3)
+
+    plt.tight_layout()
     plt.savefig(f"{output_dir}/compression_ratio_by_size_category.png")
     plt.close()
 
