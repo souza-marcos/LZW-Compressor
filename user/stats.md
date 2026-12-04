@@ -12,12 +12,12 @@ A partir [deste script](https://github.com/souza-marcos/LZW-Compressor/blob/main
 
 Nas novas medições, a segunda coluna de `stats.txt` estima o pico de memória do dicionário em kB, incluindo os nós e o índice invertido. A terceira coluna conta as entradas criadas na operação, inclusive os 256 códigos iniciais de cada dicionário.
 
-No gráfico abaixo podemos verificar as médias das taxas de compressão de cada tipo de arquivo, onde é possível perceber que os arquivos binários, em média, obtiveram as maiores taxas de compressão.
+O gráfico mostra a razão média entre o tamanho comprimido e o original nas medições históricas de `plots/data`. A média foi de 0,629 para binários, 0,394 para imagens e 0,543 para textos. Valores menores indicam maior redução de tamanho.
 
 ![Não foi possível carregar a imagem](https://github.com/souza-marcos/LZW-Compressor/blob/main/images/grafico_taxas_compressao.png)
 
-Além disso, também podemos visualizar os intervalos de confiança das taxas de compressão no arquivo abaixo.
+O boxplot mostra a mediana, os quartis e a dispersão das razões de compressão por categoria.
 
 ![Não foi possível carregar a imagem](https://github.com/souza-marcos/LZW-Compressor/blob/main/images/intervalos_taxas_compressao.png)
 
-Por fim, analisando os dados acima. Percebemos que foi possível realizar compressões em todos os arquivos testados, sendo que o tipo de arquivo com maior variação das taxas de compressão é o arquivo de texto.
+Nas medições históricas, as razões ficaram abaixo de 1. As imagens apresentaram a maior dispersão.

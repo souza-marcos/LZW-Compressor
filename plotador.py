@@ -1,63 +1,35 @@
-import pandas as pd
-import seaborn as sns
-import matplotlib.pyplot as plt
 from pathlib import Path
 
-# Caminho dos Arquivos
-data_dir = Path(__file__).resolve().parent / 'plots' / 'data'
-path_bin = data_dir / 'stats_bin.txt'
-path_images = data_dir / 'stats_images.txt'
-path_texto = data_dir / 'stats_texto.txt'
+import matplotlib.pyplot as plt
+import pandas as pd
+import seaborn as sns
 
-# Nome das Colunas
-colunms_names = ['isCompressed','lzw.memoryDict','lzw.wordsAdded','totalTime', 'fixed_var', 'limSizeCode', 'originalSize', 'compressedSize', 'compressionRatio']
-
-# Dataframes
-df_bin = pd.read_csv(path_bin, header=None, names=colunms_names, sep=r'\s+')
-df_images = pd.read_csv(path_images, header=None, names=colunms_names, sep=r'\s+')
-df_text = pd.read_csv(path_texto, header=None, names=colunms_names, sep=r'\s+')
+from scriptPlot import parseStatsFile
 
 
-# Gráfico com as médias das taxas de compressão por tipo de arquivo
-columns = ['Bin','Images','Text']
-bin_nozero = df_bin[df_bin['compressionRatio'] != 0]
-text_nozero = df_images[df_images['compressionRatio'] != 0]
-images_nozero = df_text[df_text['compressionRatio'] != 0]
-data = [[bin_nozero['compressionRatio'].mean(),images_nozero['compressionRatio'].mean(),text_nozero['compressionRatio'].mean()]]
-comp_ratio = pd.DataFrame(data, columns=columns)
-df_long = comp_ratio.melt(var_name='Categoria', value_name='Valor')
-# sns.barplot(data=df_long, x='Categoria', y='Valor', palette='Blues')
-# plt.title('Médias das taxas de compressão por tipo de arquivo')
-# plt.ylabel('Taxa de compressão')
-# plt.xlabel('Tipo de arquivo')
-# plt.show()
-# plt.savefig('grafico_taxas_compressao.png', dpi=300, bbox_inches='tight')
-
-# Boxplot das taxas de compressão por tipo de arquivo
-data = [[bin_nozero['compressionRatio'],images_nozero['compressionRatio'],text_nozero['compressionRatio']]]
-comp_ratio = pd.DataFrame({
-    'Bin': bin_nozero['compressionRatio'],
-    'Images': images_nozero['compressionRatio'],
-    'Text': text_nozero['compressionRatio']
-})
-sns.boxplot(data=comp_ratio,palette='Blues')
-plt.title('Intervalos das taxas de compressão')
-plt.ylabel('Taxa de Compressão')
-plt.xlabel('Tipo de Arquvivo')
-# plt.show()
-plt.savefig('intervalos_taxas_compressao.png', dpi=300, bbox_inches='tight')
-
-# df_bin_sc = df_bin[['limSizeCode','compressionRatio']]
-# df_bin_sc['Type'] = 'Bin'
-# print(df_bin_sc)
-
-# compressed_data = df_text[df_text['isCompressed'] == 1]
-# filter = compressed_data['fixed_var'] == 1
-# fixed_comp_data = compressed_data[filter]
-# variable_comp_data = compressed_data[~filter]
-# # Como temos fixo variavel intercalados e 10 a 15 bits em sequencia
+def compression_ratios():
+    data_dir = Path(__file__).resolve().parent / "plots" / "data"
+    source_files = {"Bin": "stats_bin.txt", "Images": "stats_images.txt", "Text": "stats_texto.txt"}
+    ratios = {}
+    for category, filename in source_files.items():
+        stats = parseStatsFile(data_dir / filename)
+        ratios[category] = stats.loc[stats["type"] == "Compression", "compressionRatio"].dropna().reset_index(drop=True)
+    return pd.DataFrame(ratios)
 
 
-# sns.lineplot(data=fixed_comp_data, x='limSizeCode', y='compressionRatio', hue='name')
-# plt.show()
-# print(fixed_comp_data)
+def plot_ratios(ratios, output_dir):
+    fig, ax = plt.subplots()
+    ratios.mean().plot.bar(ax=ax, color="steelblue", rot=0)
+    ax.set(title="Médias das taxas de compressão", xlabel="Tipo de arquivo", ylabel="Taxa de compressão")
+    fig.savefig(output_dir / "grafico_taxas_compressao.png", dpi=300, bbox_inches="tight")
+    plt.close(fig)
+
+    fig, ax = plt.subplots()
+    sns.boxplot(data=ratios, color="steelblue", ax=ax)
+    ax.set(title="Distribuição das taxas de compressão", xlabel="Tipo de arquivo", ylabel="Taxa de compressão")
+    fig.savefig(output_dir / "intervalos_taxas_compressao.png", dpi=300, bbox_inches="tight")
+    plt.close(fig)
+
+
+if __name__ == "__main__":
+    plot_ratios(compression_ratios(), Path.cwd())
