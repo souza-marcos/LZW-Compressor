@@ -18,7 +18,8 @@ class LZWTests(unittest.TestCase):
             restored = Path(directory) / "restored"
             symlink = Path(directory) / "link"
             original.write_bytes(b"ABC")
-            archive.touch(mode=0o640)
+            archive.touch()
+            archive.chmod(0o640)
             symlink.symlink_to(archive)
 
             codec = LZWCompressor()
@@ -27,6 +28,7 @@ class LZWTests(unittest.TestCase):
             self.assertTrue(symlink.is_symlink())
             self.assertEqual(stat.S_IMODE(archive.stat().st_mode), 0o640)
             self.assertEqual(restored.read_bytes(), b"ABC")
+            self.assertEqual(stat.S_IMODE(restored.stat().st_mode), stat.S_IMODE(original.stat().st_mode))
 
     @unittest.skipUnless(hasattr(os, "mkfifo"), "requires FIFOs")
     def test_output_refuses_to_replace_a_special_file(self):

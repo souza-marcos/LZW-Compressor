@@ -5,7 +5,7 @@ import sys
 import os
 from stat import S_ISREG, S_IMODE
 from struct import Struct
-from tempfile import NamedTemporaryFile
+from tempfile import TemporaryDirectory
 from zlib import crc32
 
 
@@ -16,7 +16,7 @@ ARCHIVE_HEADER = Struct(">QI")  # Tamanho original e CRC32.
 
 @contextmanager
 def _openOutput(pathIn, pathOut):
-    pathOut = os.path.realpath(pathOut)
+    pathOut = os.path.realpath(os.fsdecode(pathOut))
     try:
         destination = os.stat(pathOut)
     except FileNotFoundError:
@@ -27,16 +27,13 @@ def _openOutput(pathIn, pathOut):
         if not S_ISREG(destination.st_mode):
             raise ValueError("A saída deve ser um arquivo regular")
 
-    temporary = NamedTemporaryFile(mode="w+b", dir=os.path.dirname(pathOut), delete=False)
-    try:
-        with temporary:
+    with TemporaryDirectory(dir=os.path.dirname(pathOut)) as temporaryDir:
+        temporaryPath = os.path.join(temporaryDir, "output")
+        with open(temporaryPath, "w+b") as temporary:
             yield temporary
         if destination is not None:
-            os.chmod(temporary.name, S_IMODE(destination.st_mode) & 0o777)
-        os.replace(temporary.name, pathOut)
-    finally:
-        if os.path.exists(temporary.name):
-            os.unlink(temporary.name)
+            os.chmod(temporaryPath, S_IMODE(destination.st_mode) & 0o777)
+        os.replace(temporaryPath, pathOut)
 
 class LZWMode(Enum):
     FIXED = 1
