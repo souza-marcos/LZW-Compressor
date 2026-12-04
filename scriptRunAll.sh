@@ -1,4 +1,5 @@
 #!/bin/bash
+set -e
 
 INPUT_DIR="inputs"
 OUTPUT_COMPRESSED_DIR="outputs/compressed"
@@ -39,6 +40,10 @@ for CATEGORY in binario images texto; do
           # Decompressing
           echo "Decompressing $COMPRESSED_FILE -> $DECOMPRESSED_FILE with maxbits=$CURBITS and variant=$VARIANT"
           python3 main.py --mode decompress --stats "$COMPRESSED_FILE" "$DECOMPRESSED_FILE" --maxbits "$CURBITS" --variant "$VARIANT"
+          if ! cmp -s -- "$FILE" "$DECOMPRESSED_FILE"; then
+            printf 'Decompressed file differs from input: %s\n' "$DECOMPRESSED_FILE" >&2
+            exit 1
+          fi
         done
       done
     fi
