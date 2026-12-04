@@ -42,54 +42,37 @@ class RadixTree:
 
         curNode = self.root if ptr is None else ptr
 
-        # Verificando prefixos em comum entre os filhos
         while word:
-            if not curNode.children:
+            firstByte = word[:1]
+            child = curNode.children.get(firstByte)
+            if child is None:
                 newNode = RadixNode(word, True, value)
-                curNode.children[word[0:1]] = newNode 
+                curNode.children[firstByte] = newNode
                 newNode.parent = curNode
                 self.indexTable[value] = newNode
                 self.manyWords += 1
                 return newNode
 
+            commonPrefixLength = child.commonPrefixLength(word)
+            if commonPrefixLength < len(child.prefix):
+                suffixNode = RadixNode(child.prefix[commonPrefixLength:])
+                suffixNode.children = child.children
+                suffixNode.isLeaf = child.isLeaf
+                suffixNode.value = child.value
+                suffixNode.parent = child
+                for grandchild in suffixNode.children.values():
+                    grandchild.parent = suffixNode
 
-            for initChar, child in curNode.children.items():
-                if word[0:1] != initChar:
-                    continue
-                
-                commonPrefixLength = child.commonPrefixLength(word)
-            
-                if commonPrefixLength < len(child.prefix):
-                    # Preciso dividir o nó filho em dois nós
-                    suffixNode = RadixNode(child.prefix[commonPrefixLength:])
-                    suffixNode.children = child.children
-                    suffixNode.isLeaf = child.isLeaf
-                    suffixNode.value = child.value
-                    suffixNode.parent = child
-                    for grandchild in suffixNode.children.values():
-                        grandchild.parent = suffixNode
+                if child.isLeaf:
+                    self.indexTable[child.value] = suffixNode
 
-                    if child.isLeaf:
-                        self.indexTable[child.value] = suffixNode
+                child.prefix = child.prefix[:commonPrefixLength]
+                child.children = {suffixNode.prefix[:1]: suffixNode}
+                child.isLeaf = False
+                child.value = None
 
-                    # Node filho é atualizado
-                    child.prefix = child.prefix[:commonPrefixLength]
-                    child.children = {suffixNode.prefix[0:1] : suffixNode}
-                    child.isLeaf = False
-                    child.value = None
-                
-                # Continua o processo com o resto do sufixo de 'word' no nó filho
-                word = word[commonPrefixLength:]
-                curNode = child
-                break
-            
-            else:
-                newNode = RadixNode(word, True, value)
-                curNode.children[word[0:1]] = newNode
-                newNode.parent = curNode
-                self.indexTable[value] = newNode
-                self.manyWords += 1
-                return newNode
+            word = word[commonPrefixLength:]
+            curNode = child
 
         if curNode.isLeaf:
             raise ValueError("Word already inserted in dictionary")
@@ -104,20 +87,12 @@ class RadixTree:
         
         curNode = self.root if ptr is None else ptr
         while word:
-            for initChar, child in curNode.children.items():
-                if word[0:1] == initChar:
-                    commonPrefixLength = child.commonPrefixLength(word)
-                    if commonPrefixLength < len(child.prefix):
-                        # word ends inside this node's prefix — not a stored entry
-                        return None
-                    word = word[commonPrefixLength:]
-                    curNode = child
-                    break
-            else:
-                # não encontrou nenhum prefixo correspondente
+            child = curNode.children.get(word[:1])
+            if child is None or not word.startswith(child.prefix):
                 return None
-            
-        #True #se a palavra tem que obrigatoriamente ter sido inserida: curNode.isLeaf    
+            word = word[len(child.prefix):]
+            curNode = child
+
         return curNode if curNode.isLeaf else None
     
     def printTree(self):
