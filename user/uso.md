@@ -53,3 +53,5 @@ Necessário dar permissão de execução ao script com o comando ```chmod +x scr
 ```bash
 python3 scriptPlot.py
 ```
+
+O histograma usa o `stats.txt` do diretório atual. Para visualizar um conjunto histórico, passe o arquivo como argumento, por exemplo `python3 scriptPlot.py plots/data/stats_texto.txt`.

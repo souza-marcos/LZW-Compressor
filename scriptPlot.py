@@ -1,3 +1,4 @@
+import argparse
 import os
 import matplotlib.pyplot as plt
 import pandas as pd
@@ -64,8 +65,7 @@ def plot_results(dataframe):
     
     
 if __name__ == "__main__":
-    stats_file = "plots/data/stats_texto.txt"
-    stats_df = parseStatsFile(stats_file)
-    # print(stats_df)
-
-    plot_results(stats_df)
+    parser = argparse.ArgumentParser(description="Gera um histograma das razões de compressão")
+    parser.add_argument("stats_file", nargs="?", default="stats.txt", help="Arquivo de estatísticas (padrão: stats.txt)")
+    args = parser.parse_args()
+    plot_results(parseStatsFile(args.stats_file))
