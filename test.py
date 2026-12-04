@@ -1,5 +1,6 @@
 from contextlib import redirect_stderr
 from io import StringIO
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -8,6 +9,33 @@ from lzw import LZWCompressor, LZWMode
 
 
 class LZWTests(unittest.TestCase):
+    def test_same_file_is_rejected_without_truncating_it(self):
+        with TemporaryDirectory() as directory:
+            source = Path(directory) / "source"
+            alias = Path(directory) / "alias"
+            source.write_bytes(b"ABC")
+            os.link(source, alias)
+
+            codec = LZWCompressor()
+            for operation in (codec.compress, codec.decompress):
+                for destination in (source, alias):
+                    with self.subTest(operation=operation.__name__, destination=destination):
+                        with self.assertRaises(ValueError):
+                            operation(source, destination)
+                        self.assertEqual(source.read_bytes(), b"ABC")
+
+    def test_failed_decompression_keeps_destination(self):
+        with TemporaryDirectory() as directory, redirect_stderr(StringIO()):
+            archive = Path(directory) / "invalid"
+            destination = Path(directory) / "existing"
+            archive.write_bytes(b"\xff\x00")
+            destination.write_bytes(b"existing data")
+
+            with self.assertRaisesRegex(Exception, "Invalid code"):
+                LZWCompressor().decompress(archive, destination)
+            self.assertEqual(destination.read_bytes(), b"existing data")
+            self.assertEqual(set(Path(directory).iterdir()), {archive, destination})
+
     def test_round_trip(self):
         with TemporaryDirectory() as directory, redirect_stderr(StringIO()):
             original = Path(directory) / "original"

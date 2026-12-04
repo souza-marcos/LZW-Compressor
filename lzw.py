@@ -1,7 +1,29 @@
 from radixTree import RadixTree
 from enum import Enum
+from contextlib import contextmanager
 import sys
 import os
+from tempfile import NamedTemporaryFile
+
+
+@contextmanager
+def _openOutput(pathIn, pathOut):
+    try:
+        sameFile = os.path.samefile(pathIn, pathOut)
+    except FileNotFoundError:
+        sameFile = False
+    if sameFile:
+        raise ValueError("Os arquivos de entrada e saída devem ser diferentes")
+
+    pathOut = os.path.abspath(pathOut)
+    temporary = NamedTemporaryFile(mode="w+b", dir=os.path.dirname(pathOut), delete=False)
+    try:
+        with temporary:
+            yield temporary
+        os.replace(temporary.name, pathOut)
+    finally:
+        if os.path.exists(temporary.name):
+            os.unlink(temporary.name)
 
 class LZWMode(Enum):
     FIXED = 1
@@ -58,7 +80,7 @@ class LZWCompressor:
         buffer = int(0)
         bufferSize = int(0)
 
-        with open(pathIn, "rb") as fin, open(pathOut, "wb") as fout:
+        with open(pathIn, "rb") as fin, _openOutput(pathIn, pathOut) as fout:
             nextchr = fin.read(1)
 
             while nextchr:
@@ -150,7 +172,7 @@ class LZWCompressor:
         
         self.reinitDict()
 
-        with open(pathIn, "rb") as fileIn, open(pathOut, "wb") as fileOut:
+        with open(pathIn, "rb") as fileIn, _openOutput(pathIn, pathOut) as fileOut:
 
             buffer = 0
             bufferSize = 0
