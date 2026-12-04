@@ -69,6 +69,8 @@ class RadixTree:
                     suffixNode.isLeaf = child.isLeaf
                     suffixNode.value = child.value
                     suffixNode.parent = child
+                    for grandchild in suffixNode.children.values():
+                        grandchild.parent = suffixNode
 
                     if child.value is not None: 
                         self.indexTable[child.value] = suffixNode
