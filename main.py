@@ -36,7 +36,7 @@ def compress(input_path, output_path, variant, limSizeCode, stats):
     if stats:
         originalSize = os.path.getsize(input_path)
         compressedSize = os.path.getsize(output_path)
-        compressionRatio = compressedSize/originalSize
+        compressionRatio = compressedSize / originalSize if originalSize else float("nan")
         with open(STATS_PATH, "a") as f:
             f.write(f"1 {lzw.memoryDict/1000} {lzw.wordsAdded} {totalTime} {0 if mode == LZWMode.FIXED else 1} {limSizeCode} {originalSize} {compressedSize} {compressionRatio}\n")
             

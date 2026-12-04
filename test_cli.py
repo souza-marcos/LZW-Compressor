@@ -1,4 +1,5 @@
 from pathlib import Path
+import math
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -47,3 +48,16 @@ class CLITests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertEqual(stats.read_bytes(), b"existing statistics")
             self.assertFalse((root / "archive.lzw").exists())
+
+    def test_empty_input_records_an_undefined_ratio(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "empty").touch()
+            result = self.run_cli(directory, "--mode", "compress", "--stats", "empty", "archive.lzw")
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+            fields = (root / "stats.txt").read_text().split()
+            self.assertEqual(len(fields), 9)
+            self.assertEqual(int(fields[6]), 0)
+            self.assertEqual(int(fields[7]), (root / "archive.lzw").stat().st_size)
+            self.assertTrue(math.isnan(float(fields[8])))
