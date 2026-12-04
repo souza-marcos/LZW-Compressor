@@ -3,9 +3,25 @@ import os
 import argparse
 from lzw import LZWCompressor, LZWMode 
 
+STATS_PATH = "stats.txt"
+
+
+def checkStatsPaths(input_path, output_path):
+    for path in (input_path, output_path):
+        if os.path.realpath(path) == os.path.realpath(STATS_PATH):
+            raise ValueError(f"{STATS_PATH} é reservado para estatísticas ao usar --stats")
+        try:
+            sameFile = os.path.samefile(path, STATS_PATH)
+        except FileNotFoundError:
+            continue
+        if sameFile:
+            raise ValueError(f"{STATS_PATH} é reservado para estatísticas ao usar --stats")
+
 # Main Code for handle scripting, cli args, etc
 
 def compress(input_path, output_path, variant, limSizeCode, stats):
+    if stats:
+        checkStatsPaths(input_path, output_path)
     startTime = time.perf_counter()
     
     mode = LZWMode.VARIABLE if variant == "variable" else LZWMode.FIXED
@@ -21,11 +37,13 @@ def compress(input_path, output_path, variant, limSizeCode, stats):
         originalSize = os.path.getsize(input_path)
         compressedSize = os.path.getsize(output_path)
         compressionRatio = compressedSize/originalSize
-        with open("stats.txt", "a") as f:
+        with open(STATS_PATH, "a") as f:
             f.write(f"1 {lzw.memoryDict/1000} {lzw.wordsAdded} {totalTime} {0 if mode == LZWMode.FIXED else 1} {limSizeCode} {originalSize} {compressedSize} {compressionRatio}\n")
             
 
 def decompress(input_path, output_path, variant, limSizeCode, stats):
+    if stats:
+        checkStatsPaths(input_path, output_path)
     startTime = time.perf_counter()
     
     mode = LZWMode.VARIABLE if variant == "variable" else LZWMode.FIXED
@@ -37,7 +55,7 @@ def decompress(input_path, output_path, variant, limSizeCode, stats):
     totalTime = (time.perf_counter() - startTime)
     
     if stats:
-        with open("stats.txt", "a") as f:
+        with open(STATS_PATH, "a") as f:
             f.write(f"0 {lzw.memoryDict/1000} {lzw.wordsAdded} {totalTime} {0 if mode == LZWMode.FIXED else 1} {limSizeCode} 0 0 0\n")
 
 

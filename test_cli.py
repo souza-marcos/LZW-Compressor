@@ -29,3 +29,21 @@ class CLITests(unittest.TestCase):
                     self.assertNotEqual(result.returncode, 0)
                     self.assertIn("--maxbits", result.stderr)
                     self.assertFalse((Path(directory) / "output").exists())
+
+    def test_stats_path_cannot_also_be_an_input_or_output(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "input.txt").write_bytes(b"ABC")
+            for mode in ("compress", "decompress"):
+                with self.subTest(mode=mode):
+                    result = self.run_cli(directory, "--mode", mode, "--stats", "input.txt", "stats.txt")
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertFalse((root / "stats.txt").exists())
+
+            stats = root / "stats.txt"
+            stats.write_bytes(b"existing statistics")
+            (root / "alias").hardlink_to(stats)
+            result = self.run_cli(directory, "--mode", "compress", "--stats", "alias", "archive.lzw")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(stats.read_bytes(), b"existing statistics")
+            self.assertFalse((root / "archive.lzw").exists())
