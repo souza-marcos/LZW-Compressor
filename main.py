@@ -62,8 +62,8 @@ def decompress(input_path, output_path, variant, limSizeCode, stats):
 def main():
     parser = argparse.ArgumentParser(description="Ferramenta de compressão/descompressão de dados usando LZW")
     parser.add_argument("--mode", required=True, choices=["compress", "decompress"], help="Modo de operação: compressão ou descompressão")
-    parser.add_argument("input", help="Arquivo de entrada para compressão/descompressão em formato não comprimido")
-    parser.add_argument("output", help="Arquivo de saída para compressão/descompressão em formato comprimido")
+    parser.add_argument("input", help="Arquivo original para compressão ou .lzw para descompressão")
+    parser.add_argument("output", help="Arquivo .lzw para compressão ou arquivo restaurado para descompressão")
     parser.add_argument("--stats", required=False, action="store_true", help="Salvar estatísticas")
     parser.add_argument("--variant", required=False, choices=["fixed", "variable"], help="Código do compressão deve ser fixo ou variável")
     parser.add_argument("--maxbits", type=int, default=12, help="Número máximo de bits para o código de compressão, deve ser maior que 8. Padrão: 12")

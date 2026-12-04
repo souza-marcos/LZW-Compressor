@@ -30,4 +30,4 @@ Quando um código não está no dicionário, adicionamos ele e emitimos a cadeia
 
 ## Detalhes
 
-A implementação pode ser encontrada [neste arquivo](https://github.com/souza-marcos/LZW-Compressor/lzw.md)
+A implementação está no arquivo [lzw.py](../lzw.py).

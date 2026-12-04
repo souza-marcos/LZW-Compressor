@@ -9,21 +9,22 @@ python3  main.py [-h] --mode {compress,decompress} [--stats] [--variant {fixed,v
 ### Significado dos argumentos
 
 - **Argumentos obrigatórios**:
-    - _input_: Arquivo de entrada para compressão/descompressão em formato não comprimido
-    - _output_: Arquivo de saída para compressão/descompressão 
+    - _input_: Arquivo original para compressão ou `.lzw` para descompressão
+    - _output_: Arquivo `.lzw` na compressão ou arquivo restaurado na descompressão
 
     - _--mode {compress,decompress}_: Modo de operação: compressão ou descompressão
 
 - **Argumentos opcionais**:
     - _-h, --help_: Mostra a mensagem de ajuda e sai
-    - _--stats_: Salvar estatísticas no arquivo stats.txt
+    - _--stats_: Salvar estatísticas no arquivo `stats.txt` do diretório atual. Com essa opção, reserve esse nome para as estatísticas.
     - _--variant {fixed,variable}_: Código do compressão deve ser fixo ou variável. Por padrão é fixo.
     - _--maxbits MAXBITS_: Número máximo de bits para o código de compressão, deve ser maior que 8. Caso não seja informado, terá tamanho 12.
 
 
 ### Exemplos de uso
 ```bash
-python3 main.py --mode compress --stats inputs/test.txt  outputs/compressed/test.lzw --maxbits 15 --variant variable
+mkdir -p outputs/compressed outputs/decompressed
+python3 main.py --mode compress --stats inputs/texto/test.txt outputs/compressed/test.lzw --maxbits 15 --variant variable
 ``` 
 
 ```bash
@@ -31,7 +32,7 @@ python3 main.py --mode decompress --stats outputs/compressed/test.lzw outputs/de
 ``` 
 
 
-**Nota**: O arquivo de entrada deve ser um arquivo de texto não comprimido. O arquivo de saída será um arquivo comprimido no formato .lzw. Para descomprimir, o arquivo de entrada deve ser um arquivo comprimido no formato .lzw e deve ser usado os mesmos argumentos de limite de bits e tamanho fixo ou variável, utilizados na compressão.
+O compressor aceita arquivos de texto e binários. Na descompressão, use os mesmos valores de `--maxbits` e `--variant` da compressão. Escolha arquivos diferentes para a entrada e a saída.
 
 Novos arquivos `.lzw` incluem um cabeçalho com a versão do formato, o tamanho original e uma soma de verificação CRC32. O descompressor também aceita arquivos do formato anterior. Nesses arquivos antigos, o preenchimento do último bloco pode ser indistinguível de um byte NUL real no fim da saída.
 
