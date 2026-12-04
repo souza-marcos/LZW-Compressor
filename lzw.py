@@ -103,7 +103,7 @@ class LZWCompressor:
     def compress(self, pathIn : str, pathOut : str):
         self._startOperation(pathIn)
 
-        prefix = bytes()
+        prefix = self.dictionary.root
         buffer = int(0)
         bufferSize = int(0)
         checksum = 0
@@ -117,18 +117,10 @@ class LZWCompressor:
                 self._advanceProgress(len(nextchr), "Compressing")
                 checksum = crc32(nextchr, checksum)
 
-                combined = prefix + nextchr
-                
-                if not self.dictionary.search(combined):
-                    self.dictionary.insert(combined, self.dictionary.manyWords)
-
-                    idx = self.dictionary.search(prefix)
-                    if idx is None:
-                        raise Exception("Internal error while compressing: Prefix not found in dict!")
-                    
-                    idx = idx.value
-
-                    buffer = (buffer << self.sizeCode) | idx
+                combined = self.dictionary.search(nextchr, prefix)
+                if combined is None:
+                    self.dictionary.insert(nextchr, self.dictionary.manyWords, prefix)
+                    buffer = (buffer << self.sizeCode) | prefix.value
                     bufferSize += self.sizeCode
 
                     while bufferSize >= self.sizeBufferOut:
@@ -137,7 +129,7 @@ class LZWCompressor:
                         bufferSize -= self.sizeBufferOut
                         buffer = buffer & ((1 << bufferSize) - 1)
                     
-                    prefix = nextchr
+                    prefix = self.dictionary.search(nextchr)
                 
                 else:
                     prefix = combined
@@ -145,11 +137,8 @@ class LZWCompressor:
                 # Quando o dicionário estiver cheio
                 if self.dictionary.manyWords >= (1 << self.sizeCode) -1:
                     
-                    if prefix:
-                        idx = self.dictionary.search(prefix).value
-                        buffer = (buffer << self.sizeCode) | idx
-                        bufferSize += self.sizeCode
-                        prefix = bytes()
+                    buffer = (buffer << self.sizeCode) | prefix.value
+                    bufferSize += self.sizeCode
 
                     buffer = (buffer << self.sizeCode) | self.clearCode 
                     bufferSize += self.sizeCode
@@ -160,12 +149,12 @@ class LZWCompressor:
                     # Dicionário cheio e tamanho do código no limite
                     else:       
                         self.reinitDict()
+                    prefix = self.dictionary.root
 
                 nextchr = fin.read(1)
 
-            if prefix:
-                idx = self.dictionary.search(prefix).value
-                buffer = (buffer << self.sizeCode) | idx
+            if prefix is not self.dictionary.root:
+                buffer = (buffer << self.sizeCode) | prefix.value
                 bufferSize += self.sizeCode
 
             if bufferSize > 0:
