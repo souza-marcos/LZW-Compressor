@@ -22,7 +22,7 @@ class RadixTree:
     def __init__(self):
         # Raiz da árvore
         self.root = RadixNode()
-        self.indexTable  = [] # Lista invertida Código -> Nó
+        self.indexTable = {}  # Índice invertido Código -> Nó
 
         # Quantidade de palavras inseridas na árvore
         self.manyWords = 0
@@ -31,9 +31,12 @@ class RadixTree:
         """Insere uma palavra na árvore radix
         Args:
             word (str): Palavra a ser inserida
-            value (int): Valor associado à palavra
+            value (int): Código único associado à palavra
             ptr (radixNode, optional): Nó a partir do qual a inserção deve começar. Defaults to None.
         """
+        if value in self.indexTable:
+            raise ValueError("Code already assigned to a dictionary word")
+
         curNode = self.root if ptr is None else ptr
 
         # Verificando prefixos em comum entre os filhos
@@ -42,7 +45,7 @@ class RadixTree:
                 newNode = RadixNode(word, True, value)
                 curNode.children[word[0:1]] = newNode 
                 newNode.parent = curNode
-                self.indexTable.append(newNode)
+                self.indexTable[value] = newNode
                 self.manyWords += 1
                 return newNode
 
@@ -63,7 +66,7 @@ class RadixTree:
                     for grandchild in suffixNode.children.values():
                         grandchild.parent = suffixNode
 
-                    if child.value is not None: 
+                    if child.isLeaf:
                         self.indexTable[child.value] = suffixNode
 
                     # Node filho é atualizado
@@ -81,7 +84,7 @@ class RadixTree:
                 newNode = RadixNode(word, True, value)
                 curNode.children[word[0:1]] = newNode
                 newNode.parent = curNode
-                self.indexTable.append(newNode)
+                self.indexTable[value] = newNode
                 self.manyWords += 1
                 return newNode
 
@@ -89,7 +92,7 @@ class RadixTree:
             raise ValueError("Word already inserted in dictionary")
         curNode.isLeaf = True
         curNode.value = value
-        self.indexTable.append(curNode)
+        self.indexTable[value] = curNode
         self.manyWords += 1
         return curNode
     
@@ -136,11 +139,5 @@ class RadixTree:
         return word
 
     def printInvertedList(self):
-        for it, elem in enumerate(self.indexTable):
-            if elem is None:
-                print(it, ": None") 
-            else:
-                print(it, ":", self.getWord(elem))
-
-            if it >= self.manyWords:
-                break
+        for code, node in self.indexTable.items():
+            print(code, ":", self.getWord(node))

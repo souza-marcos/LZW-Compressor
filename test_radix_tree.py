@@ -4,6 +4,18 @@ from radixTree import RadixTree
 
 
 class RadixTreeTests(unittest.TestCase):
+    def test_inverse_lookup_uses_codes_instead_of_insertion_positions(self):
+        tree = RadixTree()
+        tree.insert(b"abcdef", 12)
+        tree.insert(b"abcxyz", 20)
+        with self.assertRaises(ValueError):
+            tree.insert(b"nostored", 12)
+
+        self.assertEqual(tree.getWord(tree.indexTable[12]), b"abcdef")
+        self.assertEqual(tree.getWord(tree.indexTable[20]), b"abcxyz")
+        self.assertIsNone(tree.search(b"nostored"))
+        self.assertEqual(tree.manyWords, 2)
+
     def test_empty_word_is_inserted_once_and_returns_its_node(self):
         tree = RadixTree()
         self.assertIs(tree.insert(b"", 0), tree.root)

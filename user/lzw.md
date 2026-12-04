@@ -24,7 +24,7 @@ Um detalhe importante é quando a trie atinge o limite de códigos para o tamanh
 2. **Limpar a trie e recomeçar a compressão**. Aqui acontece no caso fixo ou quando o limite de bits definido pelo usuário é atingido no caso de códigos de tamanho variável.  Neste caso, a trie é reinicializada e a compressão continua.
 
 ### Descompressão: 
-Começamos com o dicionário com todos os bytes possíveis (0-255). Percorremos a entrada de dados e tentamos encontrar o código no dicionário. Para isso utilizamos uma lista invertida definida no dicionário, que mapeia os códigos para os nós da árvore, que percorrendo os nós pais até a raiz pode-se encontrar a cadeia correspondente ao código. 
+Começamos com o dicionário com todos os bytes possíveis (0-255). Percorremos a entrada de dados e tentamos encontrar o código no dicionário. Um índice invertido mapeia os códigos para os nós da árvore. Ao percorrer os nós pais até a raiz, o descompressor recupera a cadeia correspondente ao código.
     
 Quando um código não está no dicionário, adicionamos ele e emitimos a cadeia correspondente ao código anterior (por meio do método descrito anteriormente). O algoritmo termina quando não há mais dados para serem lidos. Observe que são fundamentais os códigos de controle, que indicam ao descompressor que os códigos terão um bit a mais a partir dali.
 
