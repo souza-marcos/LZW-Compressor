@@ -10,6 +10,21 @@ from lzw import LZWCompressor, LZWMode
 
 
 class LZWTests(unittest.TestCase):
+    def test_progress_reaches_100_percent_for_a_single_byte(self):
+        with TemporaryDirectory() as directory:
+            original = Path(directory) / "original"
+            archive = Path(directory) / "archive"
+            restored = Path(directory) / "restored"
+            original.write_bytes(b"A")
+            codec = LZWCompressor()
+
+            messages = StringIO()
+            with redirect_stderr(messages):
+                codec.compress(original, archive)
+                codec.decompress(archive, restored)
+            self.assertIn("Compressing... 100%", messages.getvalue().splitlines())
+            self.assertIn("Decompressing... 100%", messages.getvalue().splitlines())
+
     def test_dictionary_stats_capture_the_peak_before_a_reset(self):
         with TemporaryDirectory() as directory, redirect_stderr(StringIO()):
             original = Path(directory) / "original"

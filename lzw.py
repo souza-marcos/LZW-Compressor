@@ -89,6 +89,14 @@ class LZWCompressor:
 
         self._initializeDictionary()
 
+    def _advanceProgress(self, bytesRead, operation):
+        self.curByte += bytesRead
+        if self.fileInSize:
+            progress = min(10, self.curByte * 10 // self.fileInSize)
+            if progress > self.curPercent:
+                self.curPercent = progress
+                print(f"{operation}... {progress * 10}%", file=sys.stderr)
+
     def compress(self, pathIn : str, pathOut : str):
         self._startOperation(pathIn)
 
@@ -103,11 +111,8 @@ class LZWCompressor:
 
             while nextchr:
 
-                self.curByte += 1
+                self._advanceProgress(len(nextchr), "Compressing")
                 checksum = crc32(nextchr, checksum)
-                if self.curByte * 10 / self.fileInSize > self.curPercent:
-                    self.curPercent += 1
-                    print(f"Compressing... {self.curPercent * 10}%", file=sys.stderr)
 
                 combined = prefix + nextchr
                 
@@ -189,7 +194,7 @@ class LZWCompressor:
                 if len(header) != ARCHIVE_HEADER.size:
                     raise ValueError("Truncated LZW header")
                 originalSize, checksum = ARCHIVE_HEADER.unpack(header)
-                self.curByte = fileIn.tell()
+                self._advanceProgress(fileIn.tell(), "Decompressing")
             elif magic.startswith(b"\xff\xff"):
                 raise ValueError("Invalid or unsupported LZW header")
             else:
@@ -219,10 +224,7 @@ class LZWCompressor:
                     if not framed and len(chunk) != 2:
                         raise ValueError("Truncated legacy LZW block")
                     
-                    self.curByte += len(chunk)
-                    if self.curByte * 10 / self.fileInSize > self.curPercent:
-                        self.curPercent += 1
-                        print(f"Decompressing... {self.curPercent * 10}%", file=sys.stderr)
+                    self._advanceProgress(len(chunk), "Decompressing")
 
                     chunkBits = len(chunk) * 8
                     buffer = (buffer << chunkBits) | int.from_bytes(chunk, byteorder='big')
