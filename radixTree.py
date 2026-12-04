@@ -1,3 +1,6 @@
+from sys import getsizeof
+
+
 class RadixNode:
     def __init__(self, prefix: bytes = b"", isLeaf: bool = False, value: int = None):
         # Prefixo associado a este nó
@@ -137,6 +140,20 @@ class RadixTree:
             word = curNode.prefix + word
             curNode = curNode.parent
         return word
+
+    def memorySize(self):
+        size = getsizeof(self) + getsizeof(vars(self)) + getsizeof(self.indexTable)
+        size += sum(map(getsizeof, self.indexTable))
+        storedBytes = {}
+        pending = [self.root]
+        while pending:
+            node = pending.pop()
+            size += getsizeof(node) + getsizeof(vars(node)) + getsizeof(node.children)
+            storedBytes[id(node.prefix)] = node.prefix
+            for key, child in node.children.items():
+                storedBytes[id(key)] = key
+                pending.append(child)
+        return size + sum(map(getsizeof, storedBytes.values()))
 
     def printInvertedList(self):
         for code, node in self.indexTable.items():

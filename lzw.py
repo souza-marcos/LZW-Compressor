@@ -60,14 +60,17 @@ class LZWCompressor:
         
 
     def reinitDict(self):
-        self.memoryDict += sys.getsizeof(self.dictionary)   # Stats
-        self.wordsAdded += self.dictionary.manyWords        # Stats
+        self._recordDictionaryStats()
         self._initializeDictionary()
 
     def _initializeDictionary(self):
         self.dictionary = RadixTree()
         for i in range(256):    
             self.dictionary.insert(i.to_bytes(1, byteorder='big'), i)
+
+    def _recordDictionaryStats(self):
+        self.memoryDict = max(self.memoryDict, self.dictionary.memorySize())
+        self.wordsAdded += self.dictionary.manyWords
 
 
     def _startOperation(self, pathIn):
@@ -171,8 +174,7 @@ class LZWCompressor:
             fout.seek(len(ARCHIVE_MAGIC))
             fout.write(ARCHIVE_HEADER.pack(self.curByte, checksum))
                 
-        self.wordsAdded += self.dictionary.manyWords        # Stats
-        self.memoryDict += sys.getsizeof(self.dictionary)   # Stats
+        self._recordDictionaryStats()
 
 
     def decompress(self, pathIn : str, pathOut : str):
@@ -271,8 +273,7 @@ class LZWCompressor:
             if framed and (written != originalSize or actualChecksum != checksum):
                 raise ValueError("Invalid LZW output size or checksum")
 
-        self.wordsAdded += self.dictionary.manyWords        # Stats
-        self.memoryDict += sys.getsizeof(self.dictionary)
+        self._recordDictionaryStats()
 
     def printDict(self):
         self.dictionary.printTree()

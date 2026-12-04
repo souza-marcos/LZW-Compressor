@@ -10,6 +10,17 @@ from lzw import LZWCompressor, LZWMode
 
 
 class LZWTests(unittest.TestCase):
+    def test_dictionary_stats_capture_the_peak_before_a_reset(self):
+        with TemporaryDirectory() as directory, redirect_stderr(StringIO()):
+            original = Path(directory) / "original"
+            archive = Path(directory) / "archive"
+            codec = LZWCompressor(limSizeCode=9)
+            original.write_bytes(bytes(range(256)))
+            codec.compress(original, archive)
+
+            self.assertEqual(codec.dictionary.manyWords, 256)
+            self.assertGreater(codec.memoryDict, codec.dictionary.memorySize())
+
     def test_reusing_a_codec_does_not_count_words_from_earlier_operations(self):
         with TemporaryDirectory() as directory, redirect_stderr(StringIO()):
             original = Path(directory) / "original"

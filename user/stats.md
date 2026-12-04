@@ -10,6 +10,8 @@ A partir [deste script](https://github.com/souza-marcos/LZW-Compressor/blob/main
 
 # Estatísticas
 
+Nas novas medições, a segunda coluna de `stats.txt` estima o pico de memória do dicionário em kB, incluindo os nós e o índice invertido. A terceira coluna conta as entradas criadas na operação, inclusive os 256 códigos iniciais de cada dicionário.
+
 No gráfico abaixo podemos verificar as médias das taxas de compressão de cada tipo de arquivo, onde é possível perceber que os arquivos binários, em média, obtiveram as maiores taxas de compressão.
 
 ![Não foi possível carregar a imagem](https://github.com/souza-marcos/LZW-Compressor/blob/main/images/grafico_taxas_compressao.png)
