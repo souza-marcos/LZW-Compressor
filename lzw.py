@@ -62,12 +62,15 @@ class LZWCompressor:
     def reinitDict(self):
         self.memoryDict += sys.getsizeof(self.dictionary)   # Stats
         self.wordsAdded += self.dictionary.manyWords        # Stats
+        self._initializeDictionary()
+
+    def _initializeDictionary(self):
         self.dictionary = RadixTree()
         for i in range(256):    
             self.dictionary.insert(i.to_bytes(1, byteorder='big'), i)
 
 
-    def compress(self, pathIn : str, pathOut : str):
+    def _startOperation(self, pathIn):
         self.fileInSize = os.path.getsize(pathIn)
         self.curByte = 0
         self.curPercent = 0
@@ -81,7 +84,10 @@ class LZWCompressor:
 
         self.clearCode = (1 << self.sizeCode) - 1
 
-        self.reinitDict()
+        self._initializeDictionary()
+
+    def compress(self, pathIn : str, pathOut : str):
+        self._startOperation(pathIn)
 
         prefix = bytes()
         buffer = int(0)
@@ -170,20 +176,7 @@ class LZWCompressor:
 
 
     def decompress(self, pathIn : str, pathOut : str):
-
-        self.curByte = 0
-        self.curPercent = 0
-        self.fileInSize = os.path.getsize(pathIn)
-        self.memoryDict = 0
-        self.wordsAdded = 0
-
-        self.sizeCode = 9 
-        if self.mode == LZWMode.FIXED:
-            self.sizeCode = self.limSizeCode
-
-        self.clearCode = (1 << self.sizeCode) - 1
-        
-        self.reinitDict()
+        self._startOperation(pathIn)
 
         with open(pathIn, "rb") as fileIn, _openOutput(pathIn, pathOut) as fileOut:
             magic = fileIn.read(len(ARCHIVE_MAGIC))

@@ -10,6 +10,21 @@ from lzw import LZWCompressor, LZWMode
 
 
 class LZWTests(unittest.TestCase):
+    def test_reusing_a_codec_does_not_count_words_from_earlier_operations(self):
+        with TemporaryDirectory() as directory, redirect_stderr(StringIO()):
+            original = Path(directory) / "original"
+            archive = Path(directory) / "archive"
+            restored = Path(directory) / "restored"
+            codec = LZWCompressor(limSizeCode=9)
+
+            for data, expectedWords in ((bytes(range(256)), 767), (b"", 256), (b"A", 256)):
+                with self.subTest(length=len(data)):
+                    original.write_bytes(data)
+                    codec.compress(original, archive)
+                    self.assertEqual(codec.wordsAdded, expectedWords)
+                    codec.decompress(archive, restored)
+                    self.assertEqual(codec.wordsAdded, expectedWords)
+
     def test_same_file_is_rejected_without_truncating_it(self):
         with TemporaryDirectory() as directory:
             source = Path(directory) / "source"
