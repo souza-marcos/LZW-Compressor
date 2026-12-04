@@ -48,14 +48,18 @@ def plot_results(dataframe):
     # Compression ratio distribution broken down by file size category
     fig, ax = plt.subplots(figsize=(10, 6))
 
-    compression_df = dataframe[dataframe["type"] == "Compression"]
-    for category, group in compression_df.groupby("sizeCategory", observed=True):
-        ax.hist(group["compressionRatio"].dropna(), bins=20, alpha=0.6, label=str(category))
+    compression_df = dataframe[dataframe["type"] == "Compression"].dropna(subset=["compressionRatio"])
+    ratios_by_size = {
+        str(category): group["compressionRatio"].to_numpy()
+        for category, group in compression_df.groupby("sizeCategory", observed=True)
+    }
+    if ratios_by_size:
+        ax.hist(list(ratios_by_size.values()), bins=20, histtype="stepfilled", alpha=0.6, label=list(ratios_by_size))
+        ax.legend(title="File Size Category")
 
     ax.set_title("Compression Ratio Distribution by File Size Category")
     ax.set_xlabel("Compression Ratio (compressed size / original size)")
-    ax.set_ylabel("Number of Files")
-    ax.legend(title="File Size Category")
+    ax.set_ylabel("Number of Compression Runs")
     ax.grid(True, alpha=0.3)
 
     plt.tight_layout()
