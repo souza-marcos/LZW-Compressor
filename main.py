@@ -53,8 +53,7 @@ def main():
     args = parser.parse_args()
 
     if not os.path.exists(args.input):
-        print(f"Error: Input file '{args.input}' not found!")
-        return
+        parser.error(f"Arquivo de entrada '{args.input}' não encontrado")
     
     if args.mode == "compress":
         compress(args.input, args.output, args.variant, args.maxbits, args.stats)
