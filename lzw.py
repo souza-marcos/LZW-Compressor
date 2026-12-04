@@ -40,7 +40,7 @@ class LZWCompressor:
 
     def __init__(self, mode : LZWMode = LZWMode.FIXED, limSizeCode : int = 12):
         if limSizeCode < 9:
-            raise Exception("Tamanho do código deve ser de pelo menos 9 bits")
+            raise ValueError("Tamanho do código deve ser de pelo menos 9 bits")
 
         self.wordsAdded = 0
         self.memoryDict = 0

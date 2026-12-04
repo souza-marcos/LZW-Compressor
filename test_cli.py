@@ -19,3 +19,13 @@ class CLITests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("missing.txt", result.stderr)
             self.assertFalse((Path(directory) / "archive.lzw").exists())
+
+    def test_explicit_zero_bits_is_rejected(self):
+        with TemporaryDirectory() as directory:
+            (Path(directory) / "input.txt").write_bytes(b"ABC")
+            for mode in ("compress", "decompress"):
+                with self.subTest(mode=mode):
+                    result = self.run_cli(directory, "--mode", mode, "--maxbits", "0", "input.txt", "output")
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("--maxbits", result.stderr)
+                    self.assertFalse((Path(directory) / "output").exists())

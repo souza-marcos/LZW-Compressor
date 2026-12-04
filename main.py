@@ -9,7 +9,7 @@ def compress(input_path, output_path, variant, limSizeCode, stats):
     startTime = time.perf_counter()
     
     mode = LZWMode.VARIABLE if variant == "variable" else LZWMode.FIXED
-    limSizeCode = limSizeCode if limSizeCode else 12
+    limSizeCode = limSizeCode if limSizeCode is not None else 12
 
     lzw = LZWCompressor(mode, limSizeCode)
     lzw.compress(input_path, output_path)
@@ -29,7 +29,7 @@ def decompress(input_path, output_path, variant, limSizeCode, stats):
     startTime = time.perf_counter()
     
     mode = LZWMode.VARIABLE if variant == "variable" else LZWMode.FIXED
-    limSizeCode = limSizeCode if limSizeCode else 12
+    limSizeCode = limSizeCode if limSizeCode is not None else 12
 
     lzw = LZWCompressor(mode, limSizeCode)
     lzw.decompress(input_path, output_path)
@@ -48,9 +48,12 @@ def main():
     parser.add_argument("output", help="Arquivo de saída para compressão/descompressão em formato comprimido")
     parser.add_argument("--stats", required=False, action="store_true", help="Salvar estatísticas")
     parser.add_argument("--variant", required=False, choices=["fixed", "variable"], help="Código do compressão deve ser fixo ou variável")
-    parser.add_argument("--maxbits", type=int, help="Número máximo de bits para o código de compressão, deve ser maior que 8. Padrão: 12")
+    parser.add_argument("--maxbits", type=int, default=12, help="Número máximo de bits para o código de compressão, deve ser maior que 8. Padrão: 12")
 
     args = parser.parse_args()
+
+    if args.maxbits < 9:
+        parser.error("--maxbits deve ser de pelo menos 9 bits")
 
     if not os.path.exists(args.input):
         parser.error(f"Arquivo de entrada '{args.input}' não encontrado")
