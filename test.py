@@ -1,6 +1,7 @@
 from contextlib import redirect_stderr
 from io import StringIO
 import os
+import stat
 from pathlib import Path
 from random import Random
 from tempfile import TemporaryDirectory
@@ -10,6 +11,35 @@ from lzw import LZWCompressor, LZWMode
 
 
 class LZWTests(unittest.TestCase):
+    def test_output_symlink_and_existing_access_mode_are_preserved(self):
+        with TemporaryDirectory() as directory, redirect_stderr(StringIO()):
+            original = Path(directory) / "original"
+            archive = Path(directory) / "archive"
+            restored = Path(directory) / "restored"
+            symlink = Path(directory) / "link"
+            original.write_bytes(b"ABC")
+            archive.touch(mode=0o640)
+            symlink.symlink_to(archive)
+
+            codec = LZWCompressor()
+            codec.compress(original, symlink)
+            codec.decompress(archive, restored)
+            self.assertTrue(symlink.is_symlink())
+            self.assertEqual(stat.S_IMODE(archive.stat().st_mode), 0o640)
+            self.assertEqual(restored.read_bytes(), b"ABC")
+
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "requires FIFOs")
+    def test_output_refuses_to_replace_a_special_file(self):
+        with TemporaryDirectory() as directory:
+            original = Path(directory) / "original"
+            pipe = Path(directory) / "pipe"
+            original.write_bytes(b"ABC")
+            os.mkfifo(pipe)
+
+            with self.assertRaisesRegex(ValueError, "arquivo regular"):
+                LZWCompressor().compress(original, pipe)
+            self.assertTrue(stat.S_ISFIFO(pipe.stat().st_mode))
+
     def test_progress_reaches_100_percent_for_a_single_byte(self):
         with TemporaryDirectory() as directory:
             original = Path(directory) / "original"

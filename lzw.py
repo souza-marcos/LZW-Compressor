@@ -3,6 +3,7 @@ from enum import Enum
 from contextlib import contextmanager
 import sys
 import os
+from stat import S_ISREG, S_IMODE
 from struct import Struct
 from tempfile import NamedTemporaryFile
 from zlib import crc32
@@ -15,18 +16,23 @@ ARCHIVE_HEADER = Struct(">QI")  # Tamanho original e CRC32.
 
 @contextmanager
 def _openOutput(pathIn, pathOut):
+    pathOut = os.path.realpath(pathOut)
     try:
-        sameFile = os.path.samefile(pathIn, pathOut)
+        destination = os.stat(pathOut)
     except FileNotFoundError:
-        sameFile = False
-    if sameFile:
-        raise ValueError("Os arquivos de entrada e saída devem ser diferentes")
+        destination = None
+    if destination is not None:
+        if os.path.samestat(os.stat(pathIn), destination):
+            raise ValueError("Os arquivos de entrada e saída devem ser diferentes")
+        if not S_ISREG(destination.st_mode):
+            raise ValueError("A saída deve ser um arquivo regular")
 
-    pathOut = os.path.abspath(pathOut)
     temporary = NamedTemporaryFile(mode="w+b", dir=os.path.dirname(pathOut), delete=False)
     try:
         with temporary:
             yield temporary
+        if destination is not None:
+            os.chmod(temporary.name, S_IMODE(destination.st_mode) & 0o777)
         os.replace(temporary.name, pathOut)
     finally:
         if os.path.exists(temporary.name):
