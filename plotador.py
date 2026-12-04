@@ -1,19 +1,21 @@
 import pandas as pd
 import seaborn as sns
 import matplotlib.pyplot as plt
+from pathlib import Path
 
 # Caminho dos Arquivos
-path_bin = '/home/lucasjunq/Desktop/TPA_ALGII/LZW-Compressor/plots/data/stats_bin.txt'
-path_images = '/home/lucasjunq/Desktop/TPA_ALGII/LZW-Compressor/plots/data/stats_images.txt'
-path_texto = '/home/lucasjunq/Desktop/TPA_ALGII/LZW-Compressor/plots/data/stats_texto.txt'
+data_dir = Path(__file__).resolve().parent / 'plots' / 'data'
+path_bin = data_dir / 'stats_bin.txt'
+path_images = data_dir / 'stats_images.txt'
+path_texto = data_dir / 'stats_texto.txt'
 
 # Nome das Colunas
 colunms_names = ['isCompressed','lzw.memoryDict','lzw.wordsAdded','totalTime', 'fixed_var', 'limSizeCode', 'originalSize', 'compressedSize', 'compressionRatio']
 
 # Dataframes
-df_bin = pd.read_csv(path_bin, header=None, names=colunms_names, sep='\s+')
-df_images = pd.read_csv(path_images, header=None, names=colunms_names, sep='\s+')
-df_text = pd.read_csv(path_texto, header=None, names=colunms_names, sep='\s+')
+df_bin = pd.read_csv(path_bin, header=None, names=colunms_names, sep=r'\s+')
+df_images = pd.read_csv(path_images, header=None, names=colunms_names, sep=r'\s+')
+df_text = pd.read_csv(path_texto, header=None, names=colunms_names, sep=r'\s+')
 
 
 # Gráfico com as médias das taxas de compressão por tipo de arquivo
