@@ -34,16 +34,6 @@ class RadixTree:
             value (int): Valor associado à palavra
             ptr (radixNode, optional): Nó a partir do qual a inserção deve começar. Defaults to None.
         """
-        
-        if not word: # String vazia 
-            if not self.root.isLeaf:
-                self.manyWords += 1
-            self.root.isLeaf = True
-            self.root.value = value
-            self.indexTable.append(self.root)
-            return ptr
-
-        self.manyWords += 1
         curNode = self.root if ptr is None else ptr
 
         # Verificando prefixos em comum entre os filhos
@@ -53,6 +43,7 @@ class RadixTree:
                 curNode.children[word[0:1]] = newNode 
                 newNode.parent = curNode
                 self.indexTable.append(newNode)
+                self.manyWords += 1
                 return newNode
 
 
@@ -91,17 +82,16 @@ class RadixTree:
                 curNode.children[word[0:1]] = newNode
                 newNode.parent = curNode
                 self.indexTable.append(newNode)
+                self.manyWords += 1
                 return newNode
-            
-        # word was fully consumed by traversing an existing prefix path
+
         if curNode.isLeaf:
-            # genuine duplicate — undo the premature manyWords increment
-            self.manyWords -= 1
             raise ValueError("Word already inserted in dictionary")
-        # curNode is an interior node being promoted to a leaf (valid new entry)
         curNode.isLeaf = True
         curNode.value = value
         self.indexTable.append(curNode)
+        self.manyWords += 1
+        return curNode
     
     def search(self, word: bytes, ptr: RadixNode = None) -> RadixNode:
         """Busca uma palavra na árvore radix"""
