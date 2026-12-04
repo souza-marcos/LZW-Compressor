@@ -47,6 +47,20 @@ class LZWTests(unittest.TestCase):
             codec.decompress(compressed, restored)
             self.assertEqual(restored.read_bytes(), original.read_bytes())
 
+    def test_decoder_rejects_codes_beyond_the_next_dictionary_entry(self):
+        with TemporaryDirectory() as directory, redirect_stderr(StringIO()):
+            archive = Path(directory) / "archive"
+            restored = Path(directory) / "restored"
+            codec = LZWCompressor(limSizeCode=16)
+
+            archive.write_bytes(b"\x00A" + (256).to_bytes(2, "big"))
+            codec.decompress(archive, restored)
+            self.assertEqual(restored.read_bytes(), b"AAA")
+
+            archive.write_bytes(b"\x00A" + (257).to_bytes(2, "big"))
+            with self.assertRaisesRegex(ValueError, "Invalid code: 257"):
+                codec.decompress(archive, restored)
+
 
 if __name__ == "__main__":
     unittest.main()

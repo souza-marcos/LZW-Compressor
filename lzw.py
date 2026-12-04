@@ -254,11 +254,13 @@ class LZWCompressor:
                     self.dictionary.insert(previousWord + word[:1], self.dictionary.manyWords)
                     previousWord = word
 
-                else:
+                elif code == self.dictionary.manyWords:
                     word = previousWord + previousWord[:1]
                     fileOut.write(word)
                     self.dictionary.insert(word, self.dictionary.manyWords)
                     previousWord = word
+                else:
+                    raise ValueError(f"Invalid code: {code}")
 
         self.wordsAdded += self.dictionary.manyWords        # Stats
         self.memoryDict += sys.getsizeof(self.dictionary)
