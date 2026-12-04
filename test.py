@@ -2,6 +2,7 @@ from contextlib import redirect_stderr
 from io import StringIO
 import os
 from pathlib import Path
+from random import Random
 from tempfile import TemporaryDirectory
 import unittest
 
@@ -46,6 +47,40 @@ class LZWTests(unittest.TestCase):
             codec.compress(original, compressed)
             codec.decompress(compressed, restored)
             self.assertEqual(restored.read_bytes(), original.read_bytes())
+
+    def test_round_trips_preserve_exact_length_and_trailing_zeroes(self):
+        with TemporaryDirectory() as directory, redirect_stderr(StringIO()):
+            original = Path(directory) / "original"
+            compressed = Path(directory) / "compressed"
+            restored = Path(directory) / "restored"
+            cases = (b"", b"AB", b"AB\x00", b"ABC", b"ABC\x00", bytes(range(256)), Random(0).randbytes(5000))
+            for mode in LZWMode:
+                for bits in (9, 12, 16):
+                    codec = LZWCompressor(mode, bits)
+                    for data in cases:
+                        with self.subTest(mode=mode, bits=bits, length=len(data)):
+                            original.write_bytes(data)
+                            codec.compress(original, compressed)
+                            codec.decompress(compressed, restored)
+                            self.assertEqual(restored.read_bytes(), data)
+
+    def test_truncated_or_damaged_archive_is_rejected(self):
+        with TemporaryDirectory() as directory, redirect_stderr(StringIO()):
+            original = Path(directory) / "original"
+            archive = Path(directory) / "archive"
+            restored = Path(directory) / "restored"
+            original.write_bytes(b"ABC")
+            codec = LZWCompressor(limSizeCode=16)
+            codec.compress(original, archive)
+            encoded = archive.read_bytes()
+            restored.write_bytes(b"existing data")
+
+            for damaged in (encoded[:10], encoded[:-1], encoded[:-2], encoded[:-1] + b"D"):
+                with self.subTest(size=len(damaged)):
+                    archive.write_bytes(damaged)
+                    with self.assertRaises(ValueError):
+                        codec.decompress(archive, restored)
+                    self.assertEqual(restored.read_bytes(), b"existing data")
 
     def test_decoder_rejects_codes_beyond_the_next_dictionary_entry(self):
         with TemporaryDirectory() as directory, redirect_stderr(StringIO()):

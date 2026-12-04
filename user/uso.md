@@ -33,6 +33,8 @@ python3 main.py --mode decompress --stats outputs/compressed/test.lzw outputs/de
 
 **Nota**: O arquivo de entrada deve ser um arquivo de texto não comprimido. O arquivo de saída será um arquivo comprimido no formato .lzw. Para descomprimir, o arquivo de entrada deve ser um arquivo comprimido no formato .lzw e deve ser usado os mesmos argumentos de limite de bits e tamanho fixo ou variável, utilizados na compressão.
 
+Novos arquivos `.lzw` incluem um cabeçalho com a versão do formato, o tamanho original e uma soma de verificação CRC32. O descompressor também aceita arquivos do formato anterior. Nesses arquivos antigos, o preenchimento do último bloco pode ser indistinguível de um byte NUL real no fim da saída.
+
 
 ## Script para acumular estatísticas de vários testes
 - Arquivo ```scriptRunAll.sh```

@@ -3,7 +3,14 @@ from enum import Enum
 from contextlib import contextmanager
 import sys
 import os
+from struct import Struct
 from tempfile import NamedTemporaryFile
+from zlib import crc32
+
+
+# Nenhum fluxo legado válido começa com 16 bits iguais a 1.
+ARCHIVE_MAGIC = b"\xff\xffLZW\x01"
+ARCHIVE_HEADER = Struct(">QI")  # Tamanho original e CRC32.
 
 
 @contextmanager
@@ -79,13 +86,16 @@ class LZWCompressor:
         prefix = bytes()
         buffer = int(0)
         bufferSize = int(0)
+        checksum = 0
 
         with open(pathIn, "rb") as fin, _openOutput(pathIn, pathOut) as fout:
+            fout.write(ARCHIVE_MAGIC + ARCHIVE_HEADER.pack(0, 0))
             nextchr = fin.read(1)
 
             while nextchr:
 
                 self.curByte += 1
+                checksum = crc32(nextchr, checksum)
                 if self.curByte * 10 / self.fileInSize > self.curPercent:
                     self.curPercent += 1
                     print(f"Compressing... {self.curPercent * 10}%", file=sys.stderr)
@@ -149,8 +159,11 @@ class LZWCompressor:
                     buffer = buffer & ((1 << bufferSize) - 1)
                 
                 if bufferSize > 0:
-                    toWrite = (buffer << (self.sizeBufferOut - bufferSize)) & ((1 << self.sizeBufferOut) - 1)
-                    fout.write(toWrite.to_bytes(self.sizeBufferOut//8, byteorder='big'))
+                    byteCount = (bufferSize + 7) // 8
+                    fout.write((buffer << (byteCount * 8 - bufferSize)).to_bytes(byteCount, "big"))
+
+            fout.seek(len(ARCHIVE_MAGIC))
+            fout.write(ARCHIVE_HEADER.pack(self.curByte, checksum))
                 
         self.wordsAdded += self.dictionary.manyWords        # Stats
         self.memoryDict += sys.getsizeof(self.dictionary)   # Stats
@@ -173,6 +186,30 @@ class LZWCompressor:
         self.reinitDict()
 
         with open(pathIn, "rb") as fileIn, _openOutput(pathIn, pathOut) as fileOut:
+            magic = fileIn.read(len(ARCHIVE_MAGIC))
+            framed = magic == ARCHIVE_MAGIC
+            originalSize = checksum = 0
+            if framed:
+                header = fileIn.read(ARCHIVE_HEADER.size)
+                if len(header) != ARCHIVE_HEADER.size:
+                    raise ValueError("Truncated LZW header")
+                originalSize, checksum = ARCHIVE_HEADER.unpack(header)
+                self.curByte = fileIn.tell()
+            elif magic.startswith(b"\xff\xff"):
+                raise ValueError("Invalid or unsupported LZW header")
+            else:
+                fileIn.seek(0)
+
+            written = actualChecksum = 0
+
+            def writeWord(word):
+                nonlocal written, actualChecksum
+                if framed:
+                    written += len(word)
+                    if written > originalSize:
+                        raise ValueError("Invalid LZW output size")
+                    actualChecksum = crc32(word, actualChecksum)
+                fileOut.write(word)
 
             buffer = 0
             bufferSize = 0
@@ -183,17 +220,22 @@ class LZWCompressor:
                     chunk = fileIn.read(2)
                     if not chunk:
                         break
+
+                    if not framed and len(chunk) != 2:
+                        raise ValueError("Truncated legacy LZW block")
                     
-                    self.curByte += 2
+                    self.curByte += len(chunk)
                     if self.curByte * 10 / self.fileInSize > self.curPercent:
                         self.curPercent += 1
                         print(f"Decompressing... {self.curPercent * 10}%", file=sys.stderr)
 
-                    buffer = (buffer << 16) | int.from_bytes(chunk, byteorder='big')
-                    bufferSize += 16
+                    chunkBits = len(chunk) * 8
+                    buffer = (buffer << chunkBits) | int.from_bytes(chunk, byteorder='big')
+                    bufferSize += chunkBits
 
-                if bufferSize < self.sizeCode: 
-                    bufferSize = 0
+                if bufferSize < self.sizeCode:
+                    if buffer or (framed and bufferSize >= 8):
+                        raise ValueError("Invalid LZW padding")
                     return None
                 
                 code = (buffer >> (bufferSize - self.sizeCode)) & ((1 << self.sizeCode) - 1)
@@ -208,59 +250,33 @@ class LZWCompressor:
                 node = self.dictionary.indexTable[code]
                 return self.dictionary.getWord(node)
                 
-            code = getNextCode()
-            
-            if code is None:
-                return
-
-            word = getWord(code)
-            if word is None:
-                raise Exception(f"Internal error while decompressing: Invalid code: {code}!")
-            
-            fileOut.write(word)
-            previousWord = word
-
+            previousWord = None
             while True:
                 code = getNextCode()
-                if code is None: # Maybe EOF or flush the remaining bits
+                if code is None:
                     break
 
-                if code == self.clearCode:
-
+                if code == self.clearCode and previousWord is not None:
                     if self.sizeCode < self.limSizeCode:
                         self.sizeCode += 1
                         self.clearCode = (1 << self.sizeCode) - 1
-
                     else:
                         self.reinitDict()
-                    
-                    code = getNextCode()
-                    if code is None:
-                        return
-                    word = getWord(code)
-                    if word is None:
-                        raise Exception(f"Internal error while decompressing: Invalid code: {code}!")
-                    
-                    fileOut.write(word)
-                    previousWord = word 
+                    previousWord = None
                     continue
-                
-                if code < self.dictionary.manyWords:
-                    word = getWord(code)
-                    if word is None:
-                        raise Exception(f"Internal error while decompressing: Invalid code: {code}!")
-                    
-                    fileOut.write(word)
-                    self.dictionary.insert(previousWord + word[:1], self.dictionary.manyWords)
-                    previousWord = word
 
-                elif code == self.dictionary.manyWords:
+                word = getWord(code)
+                if word is None and code == self.dictionary.manyWords and previousWord is not None:
                     word = previousWord + previousWord[:1]
-                    fileOut.write(word)
-                    self.dictionary.insert(word, self.dictionary.manyWords)
-                    previousWord = word
-                else:
+                if word is None:
                     raise ValueError(f"Invalid code: {code}")
+                writeWord(word)
+                if previousWord is not None:
+                    self.dictionary.insert(previousWord + word[:1], self.dictionary.manyWords)
+                previousWord = word
+
+            if framed and (written != originalSize or actualChecksum != checksum):
+                raise ValueError("Invalid LZW output size or checksum")
 
         self.wordsAdded += self.dictionary.manyWords        # Stats
         self.memoryDict += sys.getsizeof(self.dictionary)
